@@ -166,4 +166,38 @@ trait NetSnmpSensors
 
         return $sensors;
     }
+
+    /**
+     * @return Collection<int, Sensor>
+     */
+    #[DiscoversSensors(SensorType::State)]
+    public function discoverRebootRequiredSensors(): Collection
+    {
+        $lines = SnmpQuery::hideMib()->walk('NET-SNMP-EXTEND-MIB::nsExtendOutLine."reboot-required"')->table(3);
+        $value = array_shift($lines)[1]['nsExtendOutLine'] ?? null;
+
+        if ($value === null) {
+            return new Collection;
+        }
+
+        return new Collection([
+            new Sensor([
+                'poller_type' => 'snmp',
+                'sensor_class' => 'state',
+                'sensor_oid' => '.1.3.6.1.4.1.8072.1.3.2.4.1.2.15.114.101.98.111.111.116.45.114.101.113.117.105.114.101.100.1',
+                'sensor_index' => 1,
+                'sensor_type' => 'rebootRequired',
+                'sensor_descr' => 'Reboot required',
+                'sensor_divisor' => 1,
+                'sensor_multiplier' => 1,
+                'sensor_current' => $value,
+                'group' => 'reboot-required',
+                'rrd_type' => 'GAUGE',
+            ])->withStates([
+                ['value' => 0, 'generic' => 0, 'descr' => 'No reboot required'],
+                ['value' => 1, 'generic' => 1, 'descr' => 'Reboot required'],
+                ['value' => 2, 'generic' => 3, 'descr' => 'Check failed'],
+            ]),
+        ]);
+    }
 }
